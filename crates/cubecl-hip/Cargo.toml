@@ -43,7 +43,7 @@ cubecl-core = { path = "../cubecl-core", version = "=0.9.0", default-features = 
 cubecl-cpp = { path = "../cubecl-cpp", version = "=0.9.0", default-features = false, features = [
     "hip",
 ] }
-cubecl-hip-sys = { version = "7.0.5183101" }
+cubecl-hip-sys = { version = ">=7.0.5183101" }
 cubecl-runtime = { path = "../cubecl-runtime", version = "=0.9.0", default-features = false, features = [
     "channel-mutex",
 ] }
