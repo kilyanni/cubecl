@@ -732,6 +732,22 @@ unsigned int leader = __ffs(mask) - 1;
             "
         )
     }
+
+    /// Compile vector initialization. Default uses brace initialization.
+    /// HIP overrides this to use constructor syntax for BF16x2/F16x2.
+    fn compile_vec_init(
+        f: &mut std::fmt::Formatter<'_>,
+        inputs: &[Variable<D>],
+        out: &Variable<D>,
+    ) -> std::fmt::Result {
+        let item = out.item();
+        let inputs_str = inputs
+            .iter()
+            .map(|input| format!("{input}"))
+            .collect::<Vec<_>>();
+        let out = out.fmt_left();
+        writeln!(f, "{out} = {item}{{{}}};", inputs_str.join(","))
+    }
 }
 
 #[derive(Debug, Clone, Copy, new)]

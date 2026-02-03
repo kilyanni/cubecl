@@ -674,15 +674,7 @@ for ({i_ty} {i} = {start}; {i} {cmp} {end}; {increment}) {{
                 Magnitude::<D, FastSqrt>::format(f, &inst.input, &inst.out)
             }
             Instruction::Dot(inst) => Dot::format(f, &inst.lhs, &inst.rhs, &inst.out),
-            Instruction::VecInit { inputs, out } => {
-                let item = out.item();
-                let inputs = inputs
-                    .iter()
-                    .map(|input| format!("{input}"))
-                    .collect::<Vec<_>>();
-                let out = out.fmt_left();
-                writeln!(f, "{out} = {item}{{{}}};", inputs.join(","))
-            }
+            Instruction::VecInit { inputs, out } => D::compile_vec_init(f, inputs, out),
             Instruction::Printf {
                 format_string,
                 args,

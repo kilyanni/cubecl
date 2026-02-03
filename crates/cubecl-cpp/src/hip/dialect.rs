@@ -15,8 +15,8 @@ use crate::{
 use crate::{
     hip::processors::HipMmaProcessor,
     shared::{
-        Component, DialectInstructions, DialectProcessors, Elem, Instruction, Variable, unary,
-        variable_to_frag,
+        Component, DialectInstructions, DialectProcessors, Elem, FmtLeft, Instruction, Variable,
+        unary, variable_to_frag,
     },
 };
 
@@ -273,8 +273,8 @@ impl<M: DialectWmmaCompiler<Self>> DialectTypes<Self> for HipDialect<M> {
                 shared::Elem::F16x2 => f.write_str("__half2"),
                 shared::Elem::F32 => f.write_str("float"),
                 shared::Elem::F64 => f.write_str("double"),
-                shared::Elem::BF16 => f.write_str("__bf16"),
-                shared::Elem::BF16x2 => f.write_str("__bf162"),
+                shared::Elem::BF16 => f.write_str("__hip_bfloat16"),
+                shared::Elem::BF16x2 => f.write_str("__hip_bfloat162"),
                 shared::Elem::TF32 => f.write_str("float"),
                 shared::Elem::I8 => f.write_str("int8"),
                 shared::Elem::I16 => f.write_str("int16"),
@@ -516,6 +516,33 @@ impl<M: DialectWmmaCompiler<Self>> DialectInstructions<Self> for HipDialect<M> {
         out_elem: &Elem<Self>,
     ) -> std::fmt::Result {
         write!(f, "{out_elem}(__ballot({input}))")
+    }
+
+    /// Override vec init to use constructor syntax for BF16x2/F16x2 on HIP.
+    /// AMD's __hip_bfloat162 and __half2 require constructor syntax instead of brace init.
+    fn compile_vec_init(
+        f: &mut std::fmt::Formatter<'_>,
+        inputs: &[Variable<Self>],
+        out: &Variable<Self>,
+    ) -> std::fmt::Result {
+        let item = out.item();
+        let elem = *item.elem();
+        let inputs_str = inputs
+            .iter()
+            .map(|input| format!("{input}"))
+            .collect::<Vec<_>>();
+        let out_left = out.fmt_left();
+        // AMD's __hip_bfloat162 and __half2 require constructor syntax
+        match elem {
+            Elem::BF16 | Elem::F16 if item.vectorization > 1 => {
+                // Use constructor syntax: Type(arg0, arg1, ...)
+                writeln!(f, "{out_left} = {item}({});", inputs_str.join(", "))
+            }
+            _ => {
+                // Default struct initialization for custom vectorized types
+                writeln!(f, "{out_left} = {item}{{{}}};", inputs_str.join(","))
+            }
+        }
     }
 }
 
